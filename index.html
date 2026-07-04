@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MNH — Bloom with the Sun</title>
+<meta name="description" content="MNH: an immersive sunrise garden of light, gold and sunflowers." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --warm-white:#FFFDF7;
+    --cream:#FFF6E5;
+    --champagne:#F3E1B8;
+    --soft-gold:#F0C462;
+    --sunflower:#F7B733;
+    --olive:#6B7A4F;
+    --sage:#A8B78A;
+    --beige:#E8D9BE;
+    --ink:#40391F;
+    --glass: rgba(255,253,247,0.5);
+    --glass-strong: rgba(255,253,247,0.72);
+    --glass-border: rgba(247,183,51,0.35);
+    --ease-liquid: cubic-bezier(.19,1,.22,1);
+    --ease-elastic: cubic-bezier(.34,1.56,.64,1);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html{ background:var(--warm-white); }
+
+  body{
+    background:var(--warm-white);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    overflow-x:hidden;
+    cursor:none;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  ::selection{ background:var(--sunflower); color:var(--warm-white); }
+  a{ color:inherit; text-decoration:none; }
+
+  .font-display{ font-family:'Playfair Display', serif; font-weight:400; letter-spacing:-0.01em; }
+  .font-script{ font-family:'Cormorant Garamond', serif; font-style:italic; }
+
+  .eyebrow{
+    font-family:'Inter', sans-serif; font-weight:500;
+    font-size:0.72rem; letter-spacing:0.3em; text-transform:uppercase;
+    color:#9c7a1f; display:inline-flex; align-items:center; gap:0.6em;
+  }
+  .eyebrow::before{ content:''; width:22px; height:1px; background:linear-gradient(90deg, transparent, var(--sunflower)); }
+
+  .gold-text{
+    background:linear-gradient(120deg, #B9860B 0%, var(--sunflower) 35%, #FCE3A0 55%, var(--sunflower) 75%, #B9860B 100%);
+    background-size:220% 220%;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:sheen 10s ease-in-out infinite;
+  }
+  @keyframes sheen{ 0%,100%{background-position:0% 50%;} 50%{background-position:100% 50%;} }
+
+  /* ============ BACKGROUND ============ */
+  #bg-canvas{ position:fixed; inset:0; width:100vw; height:100vh; z-index:0; display:block; }
+  #particle-canvas{ position:fixed; inset:0; width:100vw; height:100vh; z-index:1; pointer-events:none; mix-blend-mode:multiply; opacity:0.9; }
+  .grain{
+    position:fixed; inset:0; z-index:2; pointer-events:none; opacity:0.025; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .sun-glow{
+    position:fixed; top:-20%; left:50%; transform:translateX(-50%); z-index:1; pointer-events:none;
+    width:70vw; height:70vw; max-width:900px; max-height:900px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,236,180,0.85) 0%, rgba(247,183,51,0.28) 45%, transparent 72%);
+    filter:blur(6px);
+    animation:sunPulse 9s ease-in-out infinite;
+  }
+  @keyframes sunPulse{ 0%,100%{ opacity:0.85; } 50%{ opacity:1; } }
+
+  /* ============ CURSOR (glowing seed) ============ */
+  .cursor-seed{ position:fixed; top:0; left:0; z-index:9999; pointer-events:none; transform:translate(-50%,-50%); }
+  .cursor-seed svg{ width:26px; height:26px; filter:drop-shadow(0 0 6px rgba(247,183,51,0.9)); transition:transform .35s var(--ease-liquid); }
+  body.cursor-hover .cursor-seed svg{ transform:scale(1.6) rotate(20deg); }
+  @media (hover:none), (pointer:coarse){ body{ cursor:auto; } .cursor-seed{ display:none; } }
+
+  /* ============ NAV ============ */
+  header.nav{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:1.7rem clamp(1.5rem, 5vw, 3.5rem);
+  }
+  .nav-mark{ font-family:'Playfair Display', serif; font-size:1.5rem; letter-spacing:0.04em; }
+  .nav-links{ display:flex; gap:2.4rem; font-size:0.78rem; letter-spacing:0.1em; text-transform:uppercase; font-weight:500; }
+  .nav-links a{ position:relative; opacity:0.75; transition:opacity .3s; color:#5a4d22; }
+  .nav-links a::after{ content:''; position:absolute; left:0; bottom:-6px; width:0; height:1px; background:var(--sunflower); transition:width .4s var(--ease-liquid); }
+  .nav-links a:hover{ opacity:1; }
+  .nav-links a:hover::after{ width:100%; }
+  @media (max-width:760px){ .nav-links{ display:none; } }
+
+  /* ============ LIQUID BUTTON ============ */
+  .liquid-btn{
+    position:relative; display:inline-flex; align-items:center; justify-content:center; gap:0.6rem;
+    padding:1.05rem 2.7rem; font-size:0.76rem; letter-spacing:0.14em; text-transform:uppercase; font-weight:600;
+    color:var(--warm-white); background:linear-gradient(120deg, var(--sunflower), #E0952C);
+    border:none; cursor:none; border-radius:999px; isolation:isolate;
+    transition:transform .5s var(--ease-elastic), border-radius .6s var(--ease-liquid), box-shadow .5s;
+    box-shadow:0 10px 30px -12px rgba(224,149,44,0.55);
+  }
+  .liquid-btn:hover{ transform:scale(1.06) translateY(-2px); border-radius:38% 62% 61% 39% / 45% 42% 58% 55%; box-shadow:0 14px 44px -10px rgba(224,149,44,0.65); }
+  .liquid-btn:active{ transform:scale(0.96); }
+  .liquid-btn.ghost{ background:transparent; color:#7a5a12; border:1px solid rgba(122,90,18,0.35); box-shadow:none; }
+  .liquid-btn.ghost:hover{ box-shadow:0 0 30px -10px rgba(247,183,51,0.5); }
+
+  /* ============ LAYOUT ============ */
+  main{ position:relative; z-index:10; }
+  section{ position:relative; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8rem clamp(1.5rem, 6vw, 6rem); }
+
+  /* HERO */
+  .hero{ text-align:center; }
+  .hero-inner{ max-width:900px; display:flex; flex-direction:column; align-items:center; gap:1.7rem; }
+  .hero h1{ font-size:clamp(3rem, 9vw, 7rem); line-height:1.02; font-weight:500; font-style:italic; }
+  .hero p.sub{ max-width:520px; font-size:1.05rem; line-height:1.8; color:#6b5a2e; font-weight:300; }
+  .hero-cta{ display:flex; gap:1rem; margin-top:0.6rem; flex-wrap:wrap; justify-content:center; }
+
+  .scroll-cue{ position:absolute; bottom:2.6rem; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:0.6rem; font-size:0.66rem; letter-spacing:0.24em; text-transform:uppercase; color:#8a7742; }
+  .scroll-cue .stem{ width:1px; height:34px; background:linear-gradient(180deg, var(--sunflower), transparent); position:relative; overflow:hidden; }
+  .scroll-cue .stem::after{ content:''; position:absolute; top:-10px; left:0; width:1px; height:10px; background:var(--ink); animation:driftDown 1.8s ease-in-out infinite; }
+  @keyframes driftDown{ 0%{ transform:translateY(0); opacity:1; } 80%{ opacity:0.1; } 100%{ transform:translateY(44px); opacity:0; } }
+
+  /* GARDEN */
+  .garden-section{ text-align:center; gap:1.4rem; }
+  .garden-copy{ max-width:600px; display:flex; flex-direction:column; align-items:center; gap:1rem; }
+  .garden-copy h2{ font-size:clamp(2rem, 4.6vw, 3.3rem); font-weight:500; font-style:italic; }
+  .garden-copy p{ color:#6b5a2e; font-weight:300; line-height:1.8; max-width:460px; }
+  .field{ position:relative; width:100%; max-width:1100px; height:min(56vw, 480px); margin-top:1rem; }
+  .field-flower{ position:absolute; }
+  .field-flower svg{ display:block; overflow:visible; }
+  .butterfly{ position:absolute; z-index:5; pointer-events:none; }
+
+  /* STORY (bloom journey) */
+  .story-section{ padding:0; min-height:auto; }
+  .story-stage{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:6rem clamp(1.5rem,6vw,6rem);
+  }
+  .story-stage-inner{ max-width:620px; display:flex; flex-direction:column; align-items:center; gap:1.1rem; }
+  .story-stage .eyebrow{ opacity:0.7; }
+  .story-stage h3{ font-size:clamp(2.2rem, 5.4vw, 4rem); font-weight:500; font-style:italic; }
+  .story-stage p{ color:#6b5a2e; font-weight:300; line-height:1.85; max-width:440px; }
+
+  /* COLLECTION / GLASS CARDS */
+  .collection-section{ align-items:stretch; padding-top:6rem; padding-bottom:8rem; }
+  .collection-head{ text-align:center; max-width:620px; margin:0 auto 4.5rem; display:flex; flex-direction:column; gap:1.1rem; align-items:center; }
+  .collection-head h2{ font-size:clamp(2rem,4.4vw,3.2rem); font-weight:500; font-style:italic; }
+  .collection-head p{ color:#6b5a2e; font-weight:300; line-height:1.8; max-width:460px; }
+  .card-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1.3rem; max-width:1280px; width:100%; margin:0 auto; }
+  @media (max-width:1000px){ .card-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:560px){ .card-grid{ grid-template-columns:1fr; } }
+  .glass-card{
+    position:relative; background:var(--glass); border:1px solid var(--glass-border);
+    backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%);
+    border-radius:26px; padding:2.2rem 1.6rem 2rem; min-height:290px;
+    display:flex; flex-direction:column; justify-content:flex-end; gap:0.85rem; overflow:hidden;
+    box-shadow:0 20px 50px -30px rgba(122,90,18,0.35);
+    transition:transform .7s var(--ease-liquid), border-radius .7s var(--ease-liquid), box-shadow .5s;
+  }
+  .glass-card::before{ content:''; position:absolute; inset:0; background:radial-gradient(circle at 30% 15%, rgba(247,183,51,0.35), transparent 60%); opacity:0; transition:opacity .6s; }
+  .glass-card:hover{ transform:translateY(-8px) scale(1.015); border-radius:44% 56% 38% 62% / 46% 40% 60% 54%; box-shadow:0 26px 60px -24px rgba(224,149,44,0.4); }
+  .glass-card:hover::before{ opacity:1; }
+  .card-icon{ width:42px; height:42px; }
+  .glass-card h3{ font-family:'Playfair Display', serif; font-weight:500; font-style:italic; font-size:1.3rem; }
+  .glass-card p{ font-size:0.86rem; line-height:1.7; color:#7a683c; font-weight:300; }
+
+  /* CONTACT */
+  .contact-section{ text-align:center; }
+  .contact-panel{
+    max-width:720px; width:100%; background:var(--glass-strong); border:1px solid var(--glass-border);
+    backdrop-filter:blur(24px) saturate(140%); -webkit-backdrop-filter:blur(24px) saturate(140%);
+    border-radius:38px; padding:clamp(3rem,7vw,5.5rem) clamp(1.8rem,6vw,4rem);
+    display:flex; flex-direction:column; align-items:center; gap:1.7rem; position:relative; overflow:hidden;
+    box-shadow:0 30px 70px -40px rgba(122,90,18,0.4);
+  }
+  .contact-panel h2{ font-size:clamp(2rem,5vw,3.2rem); font-weight:500; font-style:italic; }
+  .contact-panel p{ color:#6b5a2e; font-weight:300; max-width:420px; }
+
+  footer{
+    position:relative; z-index:10; display:flex; flex-direction:column; align-items:center; gap:1.4rem;
+    padding:5rem clamp(1.5rem,6vw,3.5rem) 3.5rem; text-align:center;
+    background:linear-gradient(180deg, transparent, rgba(232,217,190,0.55));
+  }
+  footer .quote{ font-family:'Cormorant Garamond', serif; font-style:italic; font-size:clamp(1.2rem,2.6vw,1.6rem); color:#5a4d22; max-width:520px; }
+  footer .signature{ font-family:'Playfair Display', serif; font-size:1.6rem; letter-spacing:0.06em; margin-top:0.6rem; }
+  footer .foot-meta{ font-size:0.68rem; letter-spacing:0.16em; text-transform:uppercase; color:#9c8a56; margin-top:0.8rem; }
+
+  .reveal{ opacity:0; transform:translateY(36px); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="sun-glow"></div>
+<canvas id="particle-canvas"></canvas>
+<div class="grain"></div>
+
+<div class="cursor-seed" id="cursorSeed">
+  <svg viewBox="0 0 26 26"><ellipse cx="13" cy="13" rx="6" ry="9" fill="#F7B733" opacity="0.95"/><ellipse cx="13" cy="13" rx="2.6" ry="4.4" fill="#FFF6E5"/></svg>
+</div>
+
+<header class="nav">
+  <div class="nav-mark">MNH</div>
+  <nav class="nav-links">
+    <a href="#home">Home</a>
+    <a href="#garden">Garden</a>
+    <a href="#collection">Collection</a>
+    <a href="#story">Story</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero-inner">
+      <span class="eyebrow reveal">A garden that follows the light</span>
+      <h1 class="font-display gold-text reveal">Bloom with<br/>the sun</h1>
+      <p class="sub reveal">Every flower follows the light. Every dream begins with a sunrise.</p>
+      <div class="hero-cta reveal">
+        <button class="liquid-btn" data-scroll-to="#garden">Step into the garden</button>
+        <button class="liquid-btn ghost" data-scroll-to="#story">Our story</button>
+      </div>
+    </div>
+    <div class="scroll-cue"><span>Scroll</span><div class="stem"></div></div>
+  </section>
+
+  <!-- GARDEN -->
+  <section class="garden-section" id="garden">
+    <span class="eyebrow reveal">The living field</span>
+    <div class="garden-copy reveal">
+      <h2 class="font-display">A field that turns<br/>toward you.</h2>
+      <p>Move gently across the garden — each flower senses the light and leans to meet it.</p>
+    </div>
+    <div class="field reveal" id="gardenField"></div>
+  </section>
+
+  <!-- STORY / BLOOM JOURNEY -->
+  <section class="story-section" id="story">
+
+    <div class="story-stage" data-stage="morning">
+      <div class="story-stage-inner reveal">
+        <span class="eyebrow">Chapter one</span>
+        <h3 class="font-display">Morning</h3>
+        <p>Before the light arrives, the garden waits — quiet, still, full of held breath.</p>
+      </div>
+    </div>
+
+    <div class="story-stage" data-stage="sunrise">
+      <div class="story-stage-inner reveal">
+        <span class="eyebrow">Chapter two</span>
+        <h3 class="font-display">Golden sunrise</h3>
+        <p>The first light spills across the field, and every stem begins to turn.</p>
+      </div>
+    </div>
+
+    <div class="story-stage" data-stage="bloom">
+      <div class="story-stage-inner reveal">
+        <span class="eyebrow">Chapter three</span>
+        <h3 class="font-display">Bloom</h3>
+        <p>Petals open all at once — a thousand small golden decisions, made together.</p>
+      </div>
+    </div>
+
+    <div class="story-stage" data-stage="butterflies">
+      <div class="story-stage-inner reveal">
+        <span class="eyebrow">Chapter four</span>
+        <h3 class="font-display">Butterflies</h3>
+        <p>Wings arrive with the warmth, tracing paths only the garden can see.</p>
+      </div>
+    </div>
+
+    <div class="story-stage" data-stage="sunset">
+      <div class="story-stage-inner reveal">
+        <span class="eyebrow">Chapter five</span>
+        <h3 class="font-display">Sunset glow</h3>
+        <p>As gold turns to amber, the garden settles — already dreaming of tomorrow's light.</p>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- COLLECTION -->
+  <section class="collection-section" id="collection">
+    <div class="collection-head">
+      <span class="eyebrow reveal">The collection</span>
+      <h2 class="font-display reveal">Four notes of<br/>golden light.</h2>
+      <p class="reveal">Everything in MNH is built from the same four elements — the language the whole garden speaks in.</p>
+    </div>
+    <div class="card-grid">
+
+      <article class="glass-card reveal">
+        <svg class="card-icon" viewBox="0 0 48 48"><circle cx="24" cy="24" r="12" fill="none" stroke="#E0952C" stroke-width="1.4"/><circle cx="24" cy="24" r="3" fill="#E0952C"/></svg>
+        <h3>Sunlight</h3>
+        <p>Warm volumetric glow washes every surface — nothing here is lit from above, only from within.</p>
+      </article>
+
+      <article class="glass-card reveal">
+        <svg class="card-icon" viewBox="0 0 48 48"><path d="M24 4c8 6 8 16 0 22-8-6-8-16 0-22z" fill="none" stroke="#B9860B" stroke-width="1.4"/><circle cx="24" cy="18" r="4" fill="#B9860B"/></svg>
+        <h3>Petal</h3>
+        <p>Every surface stretches and settles like a petal catching wind — soft, elastic, alive.</p>
+      </article>
+
+      <article class="glass-card reveal">
+        <svg class="card-icon" viewBox="0 0 48 48"><circle cx="16" cy="16" r="1.6" fill="#E0952C"/><circle cx="26" cy="12" r="1.2" fill="#E0952C"/><circle cx="34" cy="22" r="1.8" fill="#E0952C"/><circle cx="20" cy="30" r="1.3" fill="#E0952C"/><circle cx="30" cy="34" r="1.5" fill="#E0952C"/></svg>
+        <h3>Pollen</h3>
+        <p>Fine golden dust drifts through the field, catching light and gently avoiding your hand.</p>
+      </article>
+
+      <article class="glass-card reveal">
+        <svg class="card-icon" viewBox="0 0 48 48"><path d="M24 40V14M24 14c-8 0-10-8-10-8s10-2 10 8zM24 14c8 0 10-8 10-8s-10-2-10 8z" fill="none" stroke="#6B7A4F" stroke-width="1.4"/></svg>
+        <h3>Bloom</h3>
+        <p>Nothing appears — it grows. Every reveal on this page is treated as a small, deliberate season.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="contact-section" id="contact">
+    <div class="contact-panel reveal">
+      <span class="eyebrow">Come closer</span>
+      <h2 class="font-display gold-text">Let's grow something.</h2>
+      <p>Write to us, and we'll open the gate to the next sunrise.</p>
+      <button class="liquid-btn" id="contactBtn">Say hello</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p class="quote">"Like the sunflower, always turn toward the light."</p>
+  <div class="signature font-script">MNH</div>
+  <div class="foot-meta">© 2026 MNH — a garden that follows the sun</div>
+</footer>
+
+<!-- ================= LIBRARIES ================= -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+<script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var isCoarse = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+
+  /* ============================================================
+     SMOOTH SCROLL (Lenis)
+  ============================================================ */
+  var lenis;
+  try{
+    lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1, smoothWheel: true });
+    function raf(time){ lenis.raf(time); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(function(time){ lenis.raf(time*1000); });
+    gsap.ticker.lagSmoothing(0);
+  }catch(e){}
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  document.querySelectorAll('[data-scroll-to]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var target = document.querySelector(btn.getAttribute('data-scroll-to'));
+      if(!target) return;
+      if(lenis) lenis.scrollTo(target, {duration:1.4});
+      else target.scrollIntoView({behavior:'smooth'});
+    });
+  });
+  document.getElementById('contactBtn').addEventListener('click', function(e){
+    burstAt(e.clientX, e.clientY, true);
+  });
+
+  /* ============================================================
+     CUSTOM CURSOR (glowing seed)
+  ============================================================ */
+  var seed = document.getElementById('cursorSeed');
+  var mouse = {x: window.innerWidth/2, y: window.innerHeight/2};
+
+  if(!isCoarse){
+    var sx = gsap.quickTo(seed, "x", {duration:0.18, ease:"power3.out"});
+    var sy = gsap.quickTo(seed, "y", {duration:0.18, ease:"power3.out"});
+    window.addEventListener('pointermove', function(e){
+      mouse.x = e.clientX; mouse.y = e.clientY;
+      sx(e.clientX); sy(e.clientY);
+      if(Math.random() < 0.12) spawnSparkle(e.clientX, e.clientY);
+    });
+    document.querySelectorAll('a, button, .glass-card, .field-flower').forEach(function(el){
+      el.addEventListener('mouseenter', function(){ document.body.classList.add('cursor-hover'); });
+      el.addEventListener('mouseleave', function(){ document.body.classList.remove('cursor-hover'); });
+    });
+    window.addEventListener('pointerdown', function(e){ burstAt(e.clientX, e.clientY, false); });
+  }
+
+  /* ============================================================
+     WEBGL SUNRISE BACKGROUND (Three.js)
+  ============================================================ */
+  var bgCanvas = document.getElementById('bg-canvas');
+  var renderer, scene, camera, material, clock;
+  var targetMouseUV = {x:0.5, y:0.7};
+  var smoothMouseUV = {x:0.5, y:0.7};
+
+  function initBG(){
+    renderer = new THREE.WebGLRenderer({canvas:bgCanvas, antialias:true, powerPreference:'high-performance'});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    scene = new THREE.Scene();
+    camera = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+    clock = new THREE.Clock();
+
+    var geometry = new THREE.PlaneGeometry(2,2);
+    material = new THREE.ShaderMaterial({
+      uniforms:{
+        uTime:{value:0},
+        uMouse:{value:new THREE.Vector2(0.5,0.7)},
+        uResolution:{value:new THREE.Vector2(window.innerWidth, window.innerHeight)}
+      },
+      vertexShader: [
+        'varying vec2 vUv;',
+        'void main(){ vUv = uv; gl_Position = vec4(position,1.0); }'
+      ].join('\n'),
+      fragmentShader: [
+        'precision highp float;',
+        'varying vec2 vUv;',
+        'uniform float uTime;',
+        'uniform vec2 uMouse;',
+        'uniform vec2 uResolution;',
+
+        'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453123); }',
+        'float vnoise(vec2 p){',
+        '  vec2 i = floor(p); vec2 f = fract(p);',
+        '  float a = hash(i);',
+        '  float b = hash(i + vec2(1.0,0.0));',
+        '  float c = hash(i + vec2(0.0,1.0));',
+        '  float d = hash(i + vec2(1.0,1.0));',
+        '  vec2 u = f*f*(3.0-2.0*f);',
+        '  return mix(a,b,u.x) + (c-a)*u.y*(1.0-u.x) + (d-b)*u.x*u.y;',
+        '}',
+        'float fbm(vec2 p){',
+        '  float v = 0.0; float amp = 0.55;',
+        '  for(int i=0;i<5;i++){ v += amp*vnoise(p); p *= 2.02; amp *= 0.52; }',
+        '  return v;',
+        '}',
+
+        'void main(){',
+        '  vec2 uv = vUv;',
+        '  float aspect = uResolution.x / uResolution.y;',
+        '  vec2 p = vec2((uv.x-0.5)*aspect, uv.y-0.5) * 2.4 + 0.5;',
+        '  float t = uTime * 0.04;',
+
+        '  vec3 warmWhite = vec3(1.0,0.992,0.968);',
+        '  vec3 creamC = vec3(1.0,0.965,0.898);',
+        '  vec3 champagne = vec3(0.953,0.882,0.722);',
+        '  vec3 gold = vec3(0.969,0.718,0.2);',
+        '  vec3 sageC = vec3(0.659,0.718,0.541);',
+
+        '  float n1 = fbm(p + vec2(t, -t*0.6));',
+        '  float n2 = fbm(p*1.3 + vec2(-t*0.8, t*0.4) + 8.3);',
+        '  float blob = fbm(p + vec2(n1,n2)*0.8 + t*0.2);',
+
+        '  vec3 col = mix(warmWhite, creamC, smoothstep(0.15,0.65,n1));',
+        '  col = mix(col, champagne, smoothstep(0.4,0.8,n2) * 0.6);',
+        '  float goldMask = smoothstep(0.55,0.85,blob);',
+        '  col = mix(col, gold, pow(goldMask,2.6) * 0.35);',
+        '  float sageMask = smoothstep(0.62,0.9, fbm(p*0.8 - t*0.15 + 3.0));',
+        '  col = mix(col, sageC, sageMask * 0.12);',
+
+        '  float d = distance(uv, uMouse);',
+        '  col = mix(col, warmWhite, smoothstep(0.35,0.0,d) * 0.35);',
+
+        '  float sunD = distance(uv, vec2(0.5, 1.05));',
+        '  col += gold * smoothstep(0.9,0.15,sunD) * 0.22;',
+
+        '  float ray = pow(max(0.0, sin((uv.x*7.0 + uv.y*1.5 - t*2.4))), 30.0);',
+        '  col += vec3(1.0,0.95,0.8) * ray * 0.08;',
+
+        '  gl_FragColor = vec4(col, 1.0);',
+        '}'
+      ].join('\n')
+    });
+
+    var mesh = new THREE.Mesh(geometry, material);
+    scene.add(mesh);
+    animateBG();
+  }
+
+  function animateBG(){
+    requestAnimationFrame(animateBG);
+    if(document.hidden) return;
+    material.uniforms.uTime.value = clock.getElapsedTime();
+    smoothMouseUV.x += (targetMouseUV.x - smoothMouseUV.x)*0.05;
+    smoothMouseUV.y += (targetMouseUV.y - smoothMouseUV.y)*0.05;
+    material.uniforms.uMouse.value.set(smoothMouseUV.x, smoothMouseUV.y);
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('pointermove', function(e){
+    targetMouseUV.x = e.clientX / window.innerWidth;
+    targetMouseUV.y = 1.0 - (e.clientY / window.innerHeight);
+  });
+  window.addEventListener('resize', function(){
+    if(!renderer) return;
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    material.uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
+  });
+  if(window.THREE){ initBG(); }
+
+  /* ============================================================
+     PARTICLES: pollen, sparkles, petals, birds
+  ============================================================ */
+  var pCanvas = document.getElementById('particle-canvas');
+  var pCtx = pCanvas.getContext('2d');
+  var W, H, DPR = Math.min(window.devicePixelRatio,1.5);
+  var pollen = [], petals = [], sparkles = [], birds = [];
+  var burstParticles = [], ripples = [];
+
+  function resizeParticleCanvas(){
+    W = window.innerWidth; H = window.innerHeight;
+    pCanvas.width = W*DPR; pCanvas.height = H*DPR;
+    pCanvas.style.width = W+'px'; pCanvas.style.height = H+'px';
+    pCtx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  resizeParticleCanvas();
+  window.addEventListener('resize', resizeParticleCanvas);
+
+  var POLLEN_COUNT = window.innerWidth < 700 ? 24 : 50;
+  for(var i=0;i<POLLEN_COUNT;i++){
+    pollen.push({
+      x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.5 + 0.7,
+      baseX: Math.random()*W, phase: Math.random()*Math.PI*2,
+      speed: Math.random()*0.15 + 0.05, alpha: Math.random()*0.45 + 0.25, vy: Math.random()*0.1 + 0.03
+    });
+  }
+
+  function spawnPetal(){
+    petals.push({
+      x: -40 - Math.random()*100, y: Math.random()*H*0.85, size: Math.random()*13 + 9,
+      rot: Math.random()*Math.PI*2, rotSpeed: (Math.random()-0.5)*0.01,
+      vx: Math.random()*0.3 + 0.2, vy: Math.random()*0.1 - 0.02,
+      sway: Math.random()*Math.PI*2, alpha: Math.random()*0.4 + 0.3
+    });
+  }
+  setInterval(function(){ if(!document.hidden && petals.length < 6) spawnPetal(); }, 3000);
+
+  function spawnBird(){
+    birds.push({ x:-60, y: Math.random()*H*0.35 + 30, vx: Math.random()*0.6+0.5, flap:0 });
+  }
+  setInterval(function(){ if(!document.hidden && birds.length < 2 && Math.random() < 0.5) spawnBird(); }, 6000);
+
+  function spawnSparkle(x,y){
+    sparkles.push({ x:x+(Math.random()-0.5)*10, y:y+(Math.random()-0.5)*10, life:1, r: Math.random()*1.6+0.6 });
+  }
+
+  function drawPetalShape(ctx, size, rot, alpha){
+    ctx.save(); ctx.rotate(rot); ctx.globalAlpha = alpha;
+    var grad = ctx.createLinearGradient(-size,0,size,0);
+    grad.addColorStop(0, 'rgba(224,149,44,0.0)');
+    grad.addColorStop(0.5, 'rgba(247,183,51,0.95)');
+    grad.addColorStop(1, 'rgba(255,246,229,0.0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.quadraticCurveTo(size*0.5, -size*0.4, size, 0);
+    ctx.quadraticCurveTo(size*0.5, size*0.4, 0, 0);
+    ctx.fill(); ctx.restore();
+  }
+
+  function drawBird(ctx, x, y, flap){
+    ctx.save(); ctx.translate(x,y);
+    ctx.strokeStyle = 'rgba(90,77,34,0.45)'; ctx.lineWidth = 1.4; ctx.lineCap='round';
+    var w = 7 + Math.sin(flap)*3;
+    ctx.beginPath();
+    ctx.moveTo(-10,0); ctx.quadraticCurveTo(-5,-w,0,0);
+    ctx.quadraticCurveTo(5,-w,10,0);
+    ctx.stroke(); ctx.restore();
+  }
+
+  function burstAt(x,y,big){
+    var count = big ? 40 : 20;
+    for(var i=0;i<count;i++){
+      var angle = (Math.PI*2) * (i/count) + Math.random()*0.3;
+      var speed = (big ? 3.0 : 1.7) * (0.5 + Math.random());
+      burstParticles.push({ x:x, y:y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed,
+        r: Math.random()* (big?3.0:2.0) + 0.8, life: 1, decay: Math.random()*0.012 + 0.01 });
+    }
+    ripples.push({x:x, y:y, r:2, alpha:0.5, maxR: big?250:130});
+  }
+
+  function updateAndDrawParticles(){
+    pCtx.clearRect(0,0,W,H);
+
+    for(var i=0;i<pollen.length;i++){
+      var p = pollen[i];
+      p.phase += p.speed*0.02;
+      p.x = p.baseX + Math.sin(p.phase)*26;
+      p.y -= p.vy;
+      if(p.y < -10){ p.y = H + 10; p.baseX = Math.random()*W; }
+      if(!isCoarse){
+        var dx = p.x - mouse.x, dy = p.y - mouse.y;
+        var dist = Math.sqrt(dx*dx+dy*dy);
+        if(dist < 100){
+          var force = (100-dist)/100;
+          p.x += (dx/dist) * force * 5;
+          p.y += (dy/dist) * force * 5;
+        }
+      }
+      pCtx.beginPath();
+      var g = pCtx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*4);
+      g.addColorStop(0, 'rgba(255,246,229,'+p.alpha+')');
+      g.addColorStop(1, 'rgba(247,183,51,0)');
+      pCtx.fillStyle = g;
+      pCtx.arc(p.x,p.y,p.r*4,0,Math.PI*2);
+      pCtx.fill();
+    }
+
+    for(var j=petals.length-1;j>=0;j--){
+      var pt = petals[j];
+      pt.x += pt.vx; pt.sway += 0.02; pt.y += pt.vy + Math.sin(pt.sway)*0.15; pt.rot += pt.rotSpeed;
+      if(pt.x > W+60){ petals.splice(j,1); continue; }
+      pCtx.save(); pCtx.translate(pt.x, pt.y);
+      drawPetalShape(pCtx, pt.size, pt.rot, pt.alpha);
+      pCtx.restore();
+    }
+
+    for(var bi=birds.length-1; bi>=0; bi--){
+      var bd = birds[bi];
+      bd.x += bd.vx; bd.flap += 0.2;
+      if(bd.x > W+40){ birds.splice(bi,1); continue; }
+      drawBird(pCtx, bd.x, bd.y, bd.flap);
+    }
+
+    for(var sk=sparkles.length-1; sk>=0; sk--){
+      var sp = sparkles[sk];
+      sp.life -= 0.03;
+      if(sp.life<=0){ sparkles.splice(sk,1); continue; }
+      pCtx.beginPath();
+      pCtx.fillStyle = 'rgba(247,183,51,'+sp.life+')';
+      pCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI*2);
+      pCtx.fill();
+    }
+
+    for(var k=ripples.length-1;k>=0;k--){
+      var r = ripples[k];
+      r.r += (r.maxR-r.r)*0.06 + 1.4;
+      r.alpha *= 0.95;
+      pCtx.beginPath();
+      pCtx.strokeStyle = 'rgba(224,149,44,'+r.alpha+')';
+      pCtx.lineWidth = 1.3;
+      pCtx.arc(r.x, r.y, r.r, 0, Math.PI*2);
+      pCtx.stroke();
+      if(r.alpha < 0.02) ripples.splice(k,1);
+    }
+
+    for(var m=burstParticles.length-1;m>=0;m--){
+      var b = burstParticles[m];
+      b.x += b.vx; b.y += b.vy; b.vx *= 0.96; b.vy *= 0.96; b.life -= b.decay;
+      if(b.life <= 0){ burstParticles.splice(m,1); continue; }
+      pCtx.beginPath();
+      pCtx.fillStyle = 'rgba(224,149,44,'+b.life+')';
+      pCtx.arc(b.x,b.y,b.r,0,Math.PI*2);
+      pCtx.fill();
+    }
+
+    requestAnimationFrame(updateAndDrawParticles);
+  }
+  updateAndDrawParticles();
+
+  /* ============================================================
+     GENERATIVE SUNFLOWER FACTORY (SVG)
+  ============================================================ */
+  var svgNS = "http://www.w3.org/2000/svg";
+  var flowerCount = 0;
+
+  function buildFlower(size, petalCount){
+    flowerCount++;
+    var id = 'f'+flowerCount;
+    var svg = document.createElementNS(svgNS,'svg');
+    svg.setAttribute('viewBox','-120 -120 240 240');
+    svg.setAttribute('width', size); svg.setAttribute('height', size);
+
+    var defs = document.createElementNS(svgNS,'defs');
+    defs.innerHTML =
+      '<radialGradient id="core'+id+'" cx="35%" cy="30%" r="70%">' +
+        '<stop offset="0%" stop-color="#FFF6E5"/>' +
+        '<stop offset="45%" stop-color="#F7B733"/>' +
+        '<stop offset="100%" stop-color="#8a5c0e"/>' +
+      '</radialGradient>' +
+      '<linearGradient id="petal'+id+'" x1="0%" y1="0%" x2="100%" y2="100%">' +
+        '<stop offset="0%" stop-color="#FFF6E5"/>' +
+        '<stop offset="55%" stop-color="#F7B733"/>' +
+        '<stop offset="100%" stop-color="#D9880E"/>' +
+      '</linearGradient>' +
+      '<filter id="goo'+id+'"><feGaussianBlur in="SourceGraphic" stdDeviation="4" result="b"/>' +
+        '<feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="g"/>' +
+        '<feComposite in="SourceGraphic" in2="g" operator="atop"/></filter>';
+    svg.appendChild(defs);
+
+    var petalGroup = document.createElementNS(svgNS,'g');
+    petalGroup.setAttribute('filter','url(#goo'+id+')');
+    petalGroup.setAttribute('class','petal-group');
+    svg.appendChild(petalGroup);
+
+    for(var pi=0; pi<petalCount; pi++){
+      var angle = (360/petalCount) * pi;
+      var g = document.createElementNS(svgNS,'g');
+      g.setAttribute('transform', 'rotate('+angle+')');
+      var path = document.createElementNS(svgNS,'path');
+      path.setAttribute('d', 'M0,-14 C 14,-48 14,-92 0,-112 C -14,-92 -14,-48 0,-14 Z');
+      path.setAttribute('fill','url(#petal'+id+')');
+      path.setAttribute('opacity','0.95');
+      g.appendChild(path);
+      petalGroup.appendChild(g);
+    }
+
+    var core = document.createElementNS(svgNS,'circle');
+    core.setAttribute('r','30');
+    core.setAttribute('fill','url(#core'+id+')');
+    svg.appendChild(core);
+
+    var seedGroup = document.createElementNS(svgNS,'g');
+    seedGroup.setAttribute('opacity','0.55');
+    for(var s=0; s<46; s++){
+      var ang = s * 137.5 * (Math.PI/180);
+      var rad = 1.4 * Math.sqrt(s);
+      if(rad > 27) continue;
+      var cx = Math.cos(ang)*rad, cy = Math.sin(ang)*rad;
+      var dotc = document.createElementNS(svgNS,'circle');
+      dotc.setAttribute('cx',cx); dotc.setAttribute('cy',cy); dotc.setAttribute('r','1');
+      dotc.setAttribute('fill', '#6B7A4F');
+      seedGroup.appendChild(dotc);
+    }
+    svg.appendChild(seedGroup);
+
+    return { svg: svg, petalGroup: petalGroup };
+  }
+
+  /* ============================================================
+     GARDEN FIELD: heliotropic flowers
+  ============================================================ */
+  var field = document.getElementById('gardenField');
+  var fieldFlowers = [];
+  var fieldLayout = [
+    {left:'4%',  top:'52%', size:120, petals:14},
+    {left:'16%', top:'18%', size:90,  petals:12},
+    {left:'30%', top:'62%', size:150, petals:16},
+    {left:'44%', top:'12%', size:100, petals:13},
+    {left:'56%', top:'46%', size:130, petals:15},
+    {left:'70%', top:'20%', size:95,  petals:12},
+    {left:'82%', top:'58%', size:140, petals:16},
+    {left:'92%', top:'22%', size:85,  petals:11},
+    {left:'12%', top:'80%', size:80,  petals:11}
+  ];
+  fieldLayout.forEach(function(cfg){
+    var wrap = document.createElement('div');
+    wrap.className = 'field-flower';
+    wrap.style.left = cfg.left; wrap.style.top = cfg.top;
+    wrap.style.width = cfg.size+'px'; wrap.style.height = cfg.size+'px';
+    wrap.style.transform = 'translate(-50%,-50%)';
+    var built = buildFlower(cfg.size, cfg.petals);
+    wrap.appendChild(built.svg);
+    field.appendChild(wrap);
+
+    var rotWrap = document.createElement('div');
+    rotWrap.style.width = '100%'; rotWrap.style.height = '100%';
+    // wrap svg in a rotating group via CSS transform on the svg element itself
+    fieldFlowers.push({ el: wrap, svg: built.svg, angle:0 });
+
+    wrap.addEventListener('pointerenter', function(){ document.body.classList.add('cursor-hover'); });
+    wrap.addEventListener('pointerdown', function(e){
+      gsap.fromTo(this.querySelector('svg'), {scale:0.9}, {scale:1, duration:0.7, ease:'elastic.out(1,0.4)'});
+      burstAt(e.clientX, e.clientY, false);
+    });
+  });
+
+  function updateHeliotropism(){
+    var fieldRect = field.getBoundingClientRect();
+    var inView = fieldRect.bottom > 0 && fieldRect.top < window.innerHeight;
+    if(inView && !isCoarse){
+      fieldFlowers.forEach(function(f){
+        var r = f.el.getBoundingClientRect();
+        var cx = r.left + r.width/2, cy = r.top + r.height/2;
+        var target = Math.atan2(mouse.y-cy, mouse.x-cx) * (180/Math.PI);
+        var clamped = Math.max(-22, Math.min(22, (target+90) * 0.14));
+        f.angle += (clamped - f.angle) * 0.06;
+        f.svg.style.transform = 'rotate('+f.angle+'deg)';
+      });
+    }
+    requestAnimationFrame(updateHeliotropism);
+  }
+  updateHeliotropism();
+
+  gsap.to('.field-flower .petal-group', {
+    rotation: 360, transformOrigin:'0px 0px', duration: 200, repeat:-1, ease:'none'
+  });
+
+  /* ============================================================
+     BUTTERFLIES in the garden section
+  ============================================================ */
+  var butterflyDefs = ['#E0952C','#F7B733','#B9860B'];
+  for(var bf=0; bf<2; bf++){
+    (function(idx){
+      var b = document.createElement('div');
+      b.className = 'butterfly';
+      b.innerHTML = '<svg width="26" height="20" viewBox="0 0 26 20">' +
+        '<g class="wingL"><path d="M13,10 C6,0 0,2 2,10 C0,18 6,20 13,10 Z" fill="'+butterflyDefs[idx%3]+'" opacity="0.85"/></g>' +
+        '<g class="wingR"><path d="M13,10 C20,0 26,2 24,10 C26,18 20,20 13,10 Z" fill="'+butterflyDefs[(idx+1)%3]+'" opacity="0.85"/></g>' +
+        '</svg>';
+      field.appendChild(b);
+      var wingL = b.querySelector('.wingL'), wingR = b.querySelector('.wingR');
+      gsap.to(wingL, {scaleX:0.3, transformOrigin:'13px 10px', duration:0.22, repeat:-1, yoyo:true, ease:'sine.inOut'});
+      gsap.to(wingR, {scaleX:0.3, transformOrigin:'13px 10px', duration:0.22, repeat:-1, yoyo:true, ease:'sine.inOut', delay:0.02});
+
+      var path = gsap.timeline({repeat:-1, delay: idx*2});
+      path.to(b, { left: (20+idx*25)+'%', top: (20+idx*15)+'%', duration:0 })
+          .to(b, { left: (60+idx*10)+'%', top: (10+idx*10)+'%', duration:5, ease:'sine.inOut' })
+          .to(b, { left: (35-idx*8)+'%', top: (70-idx*5)+'%', duration:6, ease:'sine.inOut' })
+          .to(b, { left: (20+idx*25)+'%', top: (20+idx*15)+'%', duration:5, ease:'sine.inOut' });
+    })(bf);
+  }
+
+  /* ============================================================
+     STORY SECTION: shifting background tint per stage
+  ============================================================ */
+  var stageColors = {
+    morning:    { a:'rgba(255,253,247,0.0)', b:'rgba(232,217,190,0.35)' },
+    sunrise:    { a:'rgba(255,236,180,0.25)', b:'rgba(247,183,51,0.18)' },
+    bloom:      { a:'rgba(247,183,51,0.28)',  b:'rgba(224,149,44,0.18)' },
+    butterflies:{ a:'rgba(168,183,138,0.22)', b:'rgba(247,183,51,0.14)' },
+    sunset:     { a:'rgba(224,149,44,0.32)',  b:'rgba(90,77,34,0.22)' }
+  };
+  document.querySelectorAll('.story-stage').forEach(function(stage){
+    var key = stage.getAttribute('data-stage');
+    var c = stageColors[key];
+    ScrollTrigger.create({
+      trigger: stage, start:'top center', end:'bottom center',
+      onEnter: function(){ gsap.to('body', {backgroundColor: c.a, duration:1.2, overwrite:'auto'}); },
+      onEnterBack: function(){ gsap.to('body', {backgroundColor: c.a, duration:1.2, overwrite:'auto'}); }
+    });
+  });
+
+  /* ============================================================
+     SCROLL REVEALS
+  ============================================================ */
+  gsap.utils.toArray('.reveal').forEach(function(el){
+    gsap.fromTo(el, {opacity:0, y:reduceMotion?0:36}, {
+      opacity:1, y:0, duration:1.1, ease:'power3.out',
+      scrollTrigger:{ trigger: el, start:'top 88%', toggleActions:'play none none reverse' }
+    });
+  });
+
+  window.addEventListener('load', function(){
+    gsap.to('.hero .reveal', { opacity:1, y:0, duration:1.3, ease:'power3.out', stagger:0.12, delay:0.15 });
+  });
+
+  gsap.to('.hero-inner', {
+    yPercent: -16, opacity:0.25, ease:'none',
+    scrollTrigger:{ trigger:'.hero', start:'top top', end:'bottom top', scrub:true }
+  });
+
+})();
+</script>
+</body>
+</html>
